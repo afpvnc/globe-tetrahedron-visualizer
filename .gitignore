@@ -1,0 +1,11 @@
+# Dependencies
+node_modules/
+package-lock.json
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Scratch and test scripts
+scratch_test.js
+test_tetrahedron.js

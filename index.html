@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inscribed Regular Tetrahedron Visualizer | 3D Globe Tool</title>
+    <meta name="description" content="A premium, sleek 3D globe visualization tool for calculating and rendering a regular tetrahedron inscribed in the Earth's sphere.">
+    <link rel="stylesheet" href="style.css">
+    
+    <!-- Three.js and OrbitControls via ultra-reliable, highly cached CDNs -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+</head>
+<body>
+    <div id="canvas-container"></div>
+    <div id="globe-glow"></div>
+    
+    <!-- Hover snap tooltip -->
+    <div id="snap-tooltip">SNAP</div>
+
+    <div class="ui-overlay">
+        <!-- TOP NAVIGATION BAR -->
+        <header class="interactive">
+            <div class="logo-container">
+                <div class="hud-pill-dot pulse-indicator"></div>
+                <div>
+                    <h1>Antipodal Tetrahedron</h1>
+                    <div class="tagline">3D Globe Geometric Instrument</div>
+                </div>
+            </div>
+            
+            <div class="utility-bar">
+                <button id="btn-theme" class="secondary icon-btn" title="Toggle Light/Dark Theme">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- FLOATING CONTROL SIDEBAR PANEL -->
+        <div class="sidebar-panel panel interactive">
+            <!-- Step Guide -->
+            <div class="guide-card">
+                <div class="section-title">Instruction Sequence</div>
+                <div class="steps">
+                    <div class="step active" id="step-1">
+                        <div class="step-number">1</div>
+                        <div class="step-text">
+                            <h3>Place Vertex A</h3>
+                            <p>Click the globe or enter coordinates below.</p>
+                        </div>
+                    </div>
+                    <div class="step" id="step-2">
+                        <div class="step-number">2</div>
+                        <div class="step-text">
+                            <h3>Hover Limit Circle</h3>
+                            <p>A circle appears representing valid positions for the next vertices.</p>
+                        </div>
+                    </div>
+                    <div class="step" id="step-3">
+                        <div class="step-number">3</div>
+                        <div class="step-text">
+                            <h3>Place Vertex B & Generate</h3>
+                            <p>Click on the circle. Point B will lock, instantly creating vertices C and D.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Coordinate Inputs (for Point A) -->
+            <div id="section-manual-input">
+                <div class="section-title">Manual Coordinate Input (Vertex A)</div>
+                <div class="input-row">
+                    <div class="input-group">
+                        <label for="input-lat">Latitude (°)</label>
+                        <input type="number" id="input-lat" min="-90" max="90" step="0.0001" value="0.0000">
+                    </div>
+                    <div class="input-group">
+                        <label for="input-lon">Longitude (°)</label>
+                        <input type="number" id="input-lon" min="-180" max="180" step="0.0001" value="0.0000">
+                    </div>
+                </div>
+                <button id="btn-submit-a">Apply Coordinates</button>
+            </div>
+
+            <!-- Geometric Readouts (A, B, C, D) -->
+            <div>
+                <div class="section-title">Geometric Coordinates</div>
+                <div class="coord-readout-grid">
+                    <!-- Point A -->
+                    <div class="coord-card" id="card-a">
+                        <div class="coord-header">
+                            <span class="coord-label">Vertex A</span>
+                            <span class="coord-badge" id="badge-a">NOT SET</span>
+                        </div>
+                        <div class="coord-values">
+                            <div class="coord-val"><span>LAT:</span><span id="val-a-lat">—</span></div>
+                            <div class="coord-val"><span>LON:</span><span id="val-a-lon">—</span></div>
+                            <div class="coord-val"><span>X:</span><span id="val-a-x">—</span></div>
+                            <div class="coord-val"><span>Y:</span><span id="val-a-y">—</span></div>
+                            <div class="coord-val" style="grid-column: span 2"><span>Z:</span><span id="val-a-z">—</span></div>
+                        </div>
+                    </div>
+                    <!-- Point B -->
+                    <div class="coord-card" id="card-b">
+                        <div class="coord-header">
+                            <span class="coord-label">Vertex B</span>
+                            <span class="coord-badge" id="badge-b">NOT SET</span>
+                        </div>
+                        <div class="coord-values">
+                            <div class="coord-val"><span>LAT:</span><span id="val-b-lat">—</span></div>
+                            <div class="coord-val"><span>LON:</span><span id="val-b-lon">—</span></div>
+                            <div class="coord-val"><span>X:</span><span id="val-b-x">—</span></div>
+                            <div class="coord-val"><span>Y:</span><span id="val-b-y">—</span></div>
+                            <div class="coord-val" style="grid-column: span 2"><span>Z:</span><span id="val-b-z">—</span></div>
+                        </div>
+                    </div>
+                    <!-- Point C -->
+                    <div class="coord-card" id="card-c">
+                        <div class="coord-header">
+                            <span class="coord-label">Vertex C</span>
+                            <span class="coord-badge" id="badge-c">AUTO</span>
+                        </div>
+                        <div class="coord-values">
+                            <div class="coord-val"><span>LAT:</span><span id="val-c-lat">—</span></div>
+                            <div class="coord-val"><span>LON:</span><span id="val-c-lon">—</span></div>
+                            <div class="coord-val"><span>X:</span><span id="val-c-x">—</span></div>
+                            <div class="coord-val"><span>Y:</span><span id="val-c-y">—</span></div>
+                            <div class="coord-val" style="grid-column: span 2"><span>Z:</span><span id="val-c-z">—</span></div>
+                        </div>
+                    </div>
+                    <!-- Point D -->
+                    <div class="coord-card" id="card-d">
+                        <div class="coord-header">
+                            <span class="coord-label">Vertex D</span>
+                            <span class="coord-badge" id="badge-d">AUTO</span>
+                        </div>
+                        <div class="coord-values">
+                            <div class="coord-val"><span>LAT:</span><span id="val-d-lat">—</span></div>
+                            <div class="coord-val"><span>LON:</span><span id="val-d-lon">—</span></div>
+                            <div class="coord-val"><span>X:</span><span id="val-d-x">—</span></div>
+                            <div class="coord-val"><span>Y:</span><span id="val-d-y">—</span></div>
+                            <div class="coord-val" style="grid-column: span 2"><span>Z:</span><span id="val-d-z">—</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- All-Land Tetrahedron Finder -->
+            <div id="section-land-finder">
+                <div class="section-title">
+                    <span>All-Land Tetrahedron Finder</span>
+                    <span class="coord-badge" id="badge-finder">READY</span>
+                </div>
+                <div class="guide-card" style="margin-bottom: 0;">
+                    <p style="font-size: 0.75rem; margin-bottom: 12px; color: var(--text-secondary); line-height: 1.35;">
+                        Search a global grid (covering the Earth with 5km waypoints) for configurations where all four vertices are on solid ground.
+                    </p>
+                    <div style="margin-bottom: 12px;">
+                        <label for="select-granularity" style="font-size: 0.65rem; font-weight: 500; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 4px; display: block;">Rejection Granularity</label>
+                        <select id="select-granularity" style="width: 100%;">
+                            <option value="3">3° (Tightest - Max Yield)</option>
+                            <option value="5" selected>5° (Balanced - 17 Solutions)</option>
+                            <option value="8">8° (Moderate - Highly Distinct)</option>
+                            <option value="12">12° (Coarse - Broad setups)</option>
+                            <option value="18">18° (Very Coarse)</option>
+                            <option value="25">25° (Sparse - Broad continental families)</option>
+                        </select>
+                    </div>
+                    <button id="btn-find-land" style="margin-bottom: 10px; background: #27ae60; color: #ffffff;">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                        Search All-Land Tetrahedrons
+                    </button>
+                    
+                    <!-- Search feedback / progress -->
+                    <div id="finder-progress" style="display: none; font-size: 0.72rem; font-family: var(--font-mono); color: var(--text-secondary); margin-bottom: 8px;">
+                        Scanning... <span id="finder-stats">0%</span>
+                    </div>
+                    
+                    <!-- Scrollable results list -->
+                    <div id="finder-results-container" style="display: none; max-height: 140px; overflow-y: auto; border: 1px solid var(--panel-border); border-radius: 6px; padding: 6px; background: rgba(0,0,0,0.02);">
+                        <ul id="finder-results-list" style="list-style: none; display: flex; flex-direction: column; gap: 6px; font-family: var(--font-mono); font-size: 0.72rem; padding: 0; margin: 0;">
+                            <!-- items go here dynamically -->
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- X-Ray Globe Opacity Control -->
+            <div id="section-xray-control" style="margin-top: 15px; margin-bottom: 15px;">
+                <div class="section-title">
+                    <span>X-Ray Globe Opacity</span>
+                    <span class="coord-badge" id="val-opacity-badge" style="background: var(--accent-glow); color: var(--text-color); font-weight: 600;">100%</span>
+                </div>
+                <div class="guide-card" style="margin-bottom: 0; padding: 12px 14px;">
+                    <p style="font-size: 0.72rem; margin-bottom: 10px; color: var(--text-secondary); line-height: 1.3;">
+                        Reduce opacity to look "through" the Earth and visualize the fully inscribed 3D tetrahedral geometry on the other side.
+                    </p>
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <span style="font-size: 0.65rem; font-family: var(--font-mono); color: var(--text-secondary);">10%</span>
+                        <input type="range" id="input-opacity" min="10" max="100" value="100" style="flex: 1; accent-color: var(--text-color); cursor: pointer; height: 4px; border-radius: 2px;">
+                        <span style="font-size: 0.65rem; font-family: var(--font-mono); color: var(--text-secondary);">100%</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Global Actions -->
+            <div style="margin-top: auto; display: flex; gap: 10px;">
+                <button id="btn-reset" class="secondary">Reset System</button>
+                <button id="btn-rotate" class="secondary">
+                    <span id="lbl-rotate">Disable Rotation</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- BOTTOM STATUS BAR HUD -->
+        <div class="hud-bottom">
+            <div class="hud-pill">
+                <div class="hud-pill-dot" style="background-color: #27ae60;"></div>
+                <span>Engine Active</span>
+            </div>
+            <div class="hud-pill">
+                <span>Inscribed Radius: 1.00</span>
+            </div>
+            <div class="hud-pill" id="hud-angle-check" style="display: none;">
+                <span>Edge Length: <strong style="color: var(--text-color);" id="hud-edge-val">1.633</strong></span>
+            </div>
+            <div class="hud-pill" id="hud-cities" style="display: none; max-width: 50vw;">
+                <span>Closest Cities: <strong id="hud-cities-val" style="color: var(--text-color); font-weight: 500;">—</strong></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Controller -->
+    <script type="module" src="app.js"></script>
+</body>
+</html>
