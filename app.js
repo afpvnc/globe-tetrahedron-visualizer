@@ -130,8 +130,11 @@ let isHoveringCircle = false;
 // Rotation & Interaction Variables
 let isAutoRotating = true;
 let isTransitioningTheme = false;
+const CAMERA_MOVE_MS = 1200;
+let cameraMove = null; // { from, to, startTime } while the camera is gliding to a point
 
-// Globe opacity (%) applied when a tetrahedron completes, so the shape inside is visible
+// Globe opacity (%) applied once Vertex A is placed. The limit circle is mostly on the far
+// side of the globe and the tetrahedron is inside it, so an opaque globe hides both.
 const REVEAL_OPACITY = 35;
 let hasUserSetOpacity = false; // once the slider is moved, leave it alone until reset
 
@@ -237,6 +240,7 @@ function setupScene() {
     controls.maxDistance = 6.0;
     controls.autoRotate = isAutoRotating;
     controls.autoRotateSpeed = 0.35;
+    controls.addEventListener('start', () => { cameraMove = null; }); // dragging or zooming takes over
     controls.enablePan = false; // Disable pan so the globe is always perfectly centered on the background glow
     
     // Smooth 3D lighting layout
@@ -358,7 +362,7 @@ function applyImageToCanvasTexture(img) {
         const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
         
         // Define beautiful architectural color palettes for solid land and solid water
-        // Land is solid grey with high contrast against the bright antipodean background glow.
+        // Land is solid grey with high contrast against the bright background glow.
         const landColor = isDark ? [55, 59, 68] : [138, 142, 148]; // Highly visible matte grey land
         const waterColor = isDark ? [15, 17, 20] : [255, 255, 255]; // Dark charcoal water in dark mode, pure white in light mode
         
@@ -500,6 +504,11 @@ function setupEventListeners() {
     });
     
     canvasContainer.addEventListener('mousemove', onGlobeMouseMove);
+    canvasContainer.addEventListener('mouseleave', () => {
+        elements.tooltip.style.display = 'none';
+        hoverMarker.visible = false;
+        document.body.style.cursor = 'default';
+    });
     
     // UI Panels Controls
     elements.btnSubmitA.addEventListener('click', applyManualCoordinatesA);
@@ -577,6 +586,7 @@ function setSystemState(newState) {
         if (tetrahedronWireframe) { scene.remove(tetrahedronWireframe); tetrahedronWireframe = null; }
         
         drawLimitCircle();
+        revealGlobeInterior();
     } 
     else if (currentState === STATE.COMPLETE) {
         elements.step1.classList.add('completed');
@@ -598,11 +608,7 @@ function setSystemState(newState) {
         buildTetrahedron();
         updateClosestCitiesHUD();
         
-        // An opaque globe hides the tetrahedron inside it
-        if (!hasUserSetOpacity) {
-            elements.inputOpacity.value = REVEAL_OPACITY;
-            updateGlobeOpacity();
-        }
+        revealGlobeInterior();
     }
 }
 
@@ -761,23 +767,33 @@ function applyManualCoordinatesA() {
     smoothFocusCameraOnPoint(vertexA);
 }
 
-// Focus helper
+// Focus helper: glide the camera round the globe until it faces point p
 function smoothFocusCameraOnPoint(p) {
-    const target = new THREE.Vector3(p.x, p.y, p.z).normalize().multiplyScalar(3.2);
-    // Smooth camera pan safely checking for gsap
-    if (typeof gsap !== 'undefined') {
-        gsap.to(camera.position, {
-            x: target.x,
-            y: target.y,
-            z: target.z,
-            duration: 1.2,
-            ease: "power2.out",
-            onUpdate: () => controls.update()
-        });
-    } else {
-        camera.position.copy(target);
-        controls.update();
-    }
+    const from = new THREE.Spherical().setFromVector3(camera.position);
+    const to = new THREE.Spherical().setFromVector3(new THREE.Vector3(p.x, p.y, p.z));
+    to.radius = 3.2;
+    to.makeSafe(); // keep off the exact poles, where "up" is undefined
+    
+    // Turn whichever way round is shorter
+    const turn = to.theta - from.theta;
+    to.theta = from.theta + Math.atan2(Math.sin(turn), Math.cos(turn));
+    
+    cameraMove = { from, to, startTime: performance.now() };
+}
+
+// Advance the camera glide, if there is one. Called every frame.
+function updateCameraMove() {
+    if (!cameraMove) return;
+    const { from, to, startTime } = cameraMove;
+    const t = Math.min(1, (performance.now() - startTime) / CAMERA_MOVE_MS);
+    const eased = 1 - (1 - t) ** 3;
+    
+    camera.position.setFromSphericalCoords(
+        THREE.MathUtils.lerp(from.radius, to.radius, eased),
+        THREE.MathUtils.lerp(from.phi, to.phi, eased),
+        THREE.MathUtils.lerp(from.theta, to.theta, eased)
+    );
+    if (t === 1) cameraMove = null;
 }
 
 // Helper to place marker
@@ -975,6 +991,13 @@ function resetSystem() {
     }
 }
 
+// Make the globe see-through, unless the user has chosen an opacity themselves
+function revealGlobeInterior() {
+    if (hasUserSetOpacity) return;
+    elements.inputOpacity.value = REVEAL_OPACITY;
+    updateGlobeOpacity();
+}
+
 // Update Globe Opacity for X-Ray viewing
 function updateGlobeOpacity() {
     if (!globeMesh || !globeMesh.material) return;
@@ -1111,6 +1134,8 @@ function adjustMarkerOpacityForDepth(markerGroup, vertexPos) {
 // 12. Animation Game Loop
 function animate() {
     requestAnimationFrame(animate);
+    
+    updateCameraMove();
     
     // Update Orbit controls with inertia
     controls.update();

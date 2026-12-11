@@ -1,4 +1,4 @@
-# 🌍 Inscribed Antipodal Tetrahedron Visualizer
+# 🌍 Inscribed Regular Tetrahedron Visualizer
 ### *A High-Fidelity 3D Globe Geometric Instrument*
 
 An interactive, premium 3D Earth visualization tool built in pure Vanilla JS and Three.js. It allows users to place a starting vertex on a 3D Earth, preview its valid geometric boundary, and snap a second vertex onto it to dynamically construct a mathematically perfect inscribed regular tetrahedron floating through the core of the Earth.
@@ -12,7 +12,7 @@ An interactive, premium 3D Earth visualization tool built in pure Vanilla JS and
 - **Proportional Zoom Scaling:** The glow size is recalculated dynamically inside the render loop based on the camera distance (`scaledSize = 0.86 * canvasHeight * (3.2 / cameraDistance)`). The corona remains perfectly in proportion as you zoom.
 
 ### 2. 🩻 Translucent X-Ray View & Smooth Line Shading
-- **X-Ray Opacity Slider:** Smoothly transition the globe's opacity from $100\%$ (solid Earth) down to $10\%$ (transparent ghostly projection). It drops to $35\%$ automatically when a tetrahedron completes, so the shape inside is visible, unless you have already moved the slider.
+- **X-Ray Opacity Slider:** Smoothly transition the globe's opacity from $100\%$ (solid Earth) down to $10\%$ (transparent ghostly projection). It drops to $35\%$ automatically once vertex A is placed, so the limit circle and the tetrahedron are visible, unless you have already moved the slider.
 - **Continuous Edge Fading:** To prevent lines from abruptly clipping or popping, each of the 6 edges is subdivided into **15 segments**.
 - **LERP-to-Grey Interpolation:** The shader-like logic computes the dot product of each segment's midpoint and the camera direction vector ($\mathbf{m}_{\text{midpoint}} \cdot \mathbf{v}_{\text{cam\_dir}}$). Front segments are solid black (or white in dark theme); back segments are smoothly color-interpolated into the background color (shades of grey) and faded in alpha, yielding a beautiful, physically intuitive depth gradient.
 
@@ -74,6 +74,12 @@ http-server ./ -p 8085 -c-1
 ```
 Open **`http://localhost:8085`** in your browser to view and explore!
 
+### 3. Run the Tests
+```bash
+# Checks the geometry in math.js (Node 20 or later, nothing to install)
+npm test
+```
+
 ---
 
 ## 📁 Directory Structure
@@ -82,10 +88,11 @@ Open **`http://localhost:8085`** in your browser to view and explore!
 ├── style.css        # Palette, typography, transitions, and #globe-glow
 ├── math.js          # Polar/Cartesian conversions & tetrahedron rotation math
 ├── app.js           # 3D Loop, Raycasting, Events & Land-Only Finder logic
+├── test/            # Geometry tests for math.js
 └── world-map.jpg    # Solid grey land and white water visual texture map
 ```
 
 ---
 
 ## 🛡️ License
-MIT License. Created by [afpvnc](https://github.com/afpvnc).
+[MIT License](LICENSE). Created by [afpvnc](https://github.com/afpvnc).

@@ -375,8 +375,10 @@ button.secondary:hover {
     position: absolute;
     bottom: 24px;
     left: 24px;
+    right: 420px; /* stay clear of the sidebar */
     display: flex;
-    gap: 16px;
+    flex-wrap: wrap;
+    gap: 8px 16px;
     align-items: center;
 }
 
@@ -532,7 +534,13 @@ button.secondary:hover {
     }
 
     #hud-cities {
-        max-width: 100% !important;
         font-size: 0.65rem;
+    }
+}
+
+/* Short screens (phones on their side): keep only the readout that changes */
+@media (max-height: 500px) {
+    .hud-pill:not(#hud-cities) {
+        display: none !important;
     }
 }
