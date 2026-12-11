@@ -117,6 +117,7 @@ let currentState = STATE.WAITING_A;
 // Core 3D Variables
 let scene, camera, renderer, controls;
 let globeMesh, fallbackTextureCanvas;
+let canvasHeight = 0;
 let pointAMarker, pointBMarker, pointCMarker, pointDMarker;
 let limitCircleLine = null;
 let tetrahedronMesh = null;
@@ -125,11 +126,14 @@ let tetrahedronWireframe = null;
 // Hover State Variables
 let hoverMarker = null;
 let isHoveringCircle = false;
-let currentSnappedPoint = null;
 
 // Rotation & Interaction Variables
 let isAutoRotating = true;
 let isTransitioningTheme = false;
+
+// Globe opacity (%) applied when a tetrahedron completes, so the shape inside is visible
+const REVEAL_OPACITY = 35;
+let hasUserSetOpacity = false; // once the slider is moved, leave it alone until reset
 
 // Geometric Vertices
 let vertexA = null; // {x, y, z}
@@ -208,6 +212,7 @@ function init() {
 // 1. Setup Three.js 3D Scene
 function setupScene() {
     const container = document.getElementById('canvas-container');
+    canvasHeight = container.clientHeight;
     
     // Scene
     scene = new THREE.Scene();
@@ -472,12 +477,17 @@ function setupEventListeners() {
     let pointerStartTime = 0;
     
     canvasContainer.addEventListener('pointerdown', (e) => {
+        if (!e.isPrimary) {
+            pointerStartTime = 0; // second finger down: this is a pinch, not a tap
+            return;
+        }
         pointerStartX = e.clientX;
         pointerStartY = e.clientY;
         pointerStartTime = Date.now();
     });
     
     canvasContainer.addEventListener('pointerup', (e) => {
+        if (!e.isPrimary) return;
         const dx = e.clientX - pointerStartX;
         const dy = e.clientY - pointerStartY;
         const dist = Math.sqrt(dx * dx + dy * dy);
@@ -497,7 +507,10 @@ function setupEventListeners() {
     elements.btnRotate.addEventListener('click', toggleRotation);
     elements.themeBtn.addEventListener('click', toggleTheme);
     elements.btnFindLand.addEventListener('click', searchAllLandTetrahedrons);
-    elements.inputOpacity.addEventListener('input', updateGlobeOpacity);
+    elements.inputOpacity.addEventListener('input', () => {
+        hasUserSetOpacity = true;
+        updateGlobeOpacity();
+    });
     
     // Enter key support on coordinate fields
     elements.inputLat.addEventListener('keypress', (e) => { if(e.key === 'Enter') applyManualCoordinatesA(); });
@@ -506,6 +519,7 @@ function setupEventListeners() {
 
 function onWindowResize() {
     const container = document.getElementById('canvas-container');
+    canvasHeight = container.clientHeight;
     camera.aspect = container.clientWidth / container.clientHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(container.clientWidth, container.clientHeight);
@@ -583,6 +597,12 @@ function setSystemState(newState) {
         
         buildTetrahedron();
         updateClosestCitiesHUD();
+        
+        // An opaque globe hides the tetrahedron inside it
+        if (!hasUserSetOpacity) {
+            elements.inputOpacity.value = REVEAL_OPACITY;
+            updateGlobeOpacity();
+        }
     }
 }
 
@@ -604,7 +624,9 @@ function getIntersectionPoint(e) {
     const intersects = raycaster.intersectObject(globeMesh);
     
     if (intersects.length > 0) {
-        return intersects[0].point; // Vector3
+        // The mesh is made of flat facets that sit just inside the sphere. The tetrahedron
+        // math needs a true unit vector, so push the hit point out to the surface.
+        return intersects[0].point.normalize(); // Vector3
     }
     return null;
 }
@@ -635,7 +657,6 @@ function onGlobeMouseMove(e) {
     else if (currentState === STATE.A_PLACED && vertexA) {
         // SNAPPING UX: Snap projected cursor point on globe to closest point on limit circle
         const snapped = snapToLimitCircle(vertexA, intersectPt);
-        currentSnappedPoint = snapped;
         
         // Orient ring marker to face outward from the sphere surface
         hoverMarker.position.copy(snapped).multiplyScalar(1.01); // Float slightly above sphere
@@ -674,30 +695,28 @@ function onGlobeClick(e) {
         setSystemState(STATE.A_PLACED);
     } 
     else if (currentState === STATE.A_PLACED) {
-        // Single click is sufficient to place B when snapping ring is visible
-        if (currentSnappedPoint) {
-            vertexB = { x: currentSnappedPoint.x, y: currentSnappedPoint.y, z: currentSnappedPoint.z };
-            placeMarker(pointBMarker, vertexB);
-            updatePointUI('b', vertexB);
-            
-            // Math reconstruction: Calculate C and D
-            const cd = calculateVerticesCD(vertexA, vertexB);
-            vertexC = cd.C;
-            vertexD = cd.D;
-            
-            placeMarker(pointCMarker, vertexC);
-            updatePointUI('c', vertexC);
-            
-            placeMarker(pointDMarker, vertexD);
-            updatePointUI('d', vertexD);
-            
-            // Check edge distance consistency
-            const distAB = getAngularDistance(vertexA, vertexB);
-            const distBC = getAngularDistance(vertexB, vertexC);
-            console.log("Validation: Angular Distance A-B", distAB, "B-C", distBC);
-            
-            setSystemState(STATE.COMPLETE);
-        }
+        // Snap from the click itself, not the last hover: touch screens never hover
+        vertexB = snapToLimitCircle(vertexA, intersectPt);
+        placeMarker(pointBMarker, vertexB);
+        updatePointUI('b', vertexB);
+        
+        // Math reconstruction: Calculate C and D
+        const cd = calculateVerticesCD(vertexA, vertexB);
+        vertexC = cd.C;
+        vertexD = cd.D;
+        
+        placeMarker(pointCMarker, vertexC);
+        updatePointUI('c', vertexC);
+        
+        placeMarker(pointDMarker, vertexD);
+        updatePointUI('d', vertexD);
+        
+        // Check edge distance consistency
+        const distAB = getAngularDistance(vertexA, vertexB);
+        const distBC = getAngularDistance(vertexB, vertexC);
+        console.log("Validation: Angular Distance A-B", distAB, "B-C", distBC);
+        
+        setSystemState(STATE.COMPLETE);
     }
     else if (currentState === STATE.COMPLETE) {
         // If system is complete, clicking the globe resets the visualizer and initiates a new Point A placement
@@ -949,6 +968,7 @@ function lonNormalize(lon) {
 // Reset System
 function resetSystem() {
     setSystemState(STATE.WAITING_A);
+    hasUserSetOpacity = false;
     if (elements.inputOpacity) {
         elements.inputOpacity.value = 100;
         updateGlobeOpacity();
@@ -1098,11 +1118,11 @@ function animate() {
     // Make the CSS background glow size proportional to the globe's visual size
     if (elements.globeGlow) {
         const dist = camera.position.length();
-        // Base distance is 3.2 where base glow size is 86vmin for a rich cloud halo
+        // Base distance is 3.2 where base glow size is 86% of the canvas height for a rich cloud halo
         const scaleFactor = 3.2 / dist;
-        const scaledSize = 86 * scaleFactor;
-        elements.globeGlow.style.width = `${scaledSize}vmin`;
-        elements.globeGlow.style.height = `${scaledSize}vmin`;
+        const scaledSize = 0.86 * canvasHeight * scaleFactor;
+        elements.globeGlow.style.width = `${scaledSize}px`;
+        elements.globeGlow.style.height = `${scaledSize}px`;
     }
     
     // Smooth pulse for hovering snaps
@@ -1229,6 +1249,8 @@ function searchAllLandTetrahedrons() {
         elements.selectGranularity.disabled = true;
         elements.selectGranularity.style.opacity = '0.6';
     }
+    elements.btnFindLand.disabled = true; // a second click would start a parallel search
+    elements.btnFindLand.style.opacity = '0.6';
     
     // Show progress indicators
     elements.finderProgress.style.display = 'block';
@@ -1240,22 +1262,17 @@ function searchAllLandTetrahedrons() {
     
     const results = [];
     
-    // We sample Vertex A across a fine global grid.
-    // Given the computational balance of client-side loops,
-    // scanning with a 4.5-degree lat step and 6-degree lon step represents ~2400 coordinates.
-    // Using timeouts, we prevent UI lag while giving a premium active scanner look.
-    const latStart = -80;
-    const latEnd = 80;
-    const latStep = 4.5;
+    // Sample Vertex A at points about 1 degree (~110 km) apart everywhere on the globe.
+    // Longitude steps widen towards the poles so the spacing stays even.
+    // Each latitude row runs in its own timeout to keep the UI responsive.
+    const gridStep = 1;
+    const latStart = -90 + gridStep / 2;
+    const latEnd = 90;
     
-    const lonStart = -180;
-    const lonEnd = 180;
-    const lonStep = 6;
-    
-    const thetaSteps = 24; // sampling limit circle every 5 degrees for B
+    const thetaSteps = 60; // sampling limit circle every 2 degrees for B
     
     let lats = [];
-    for (let lat = latStart; lat <= latEnd; lat += latStep) {
+    for (let lat = latStart; lat < latEnd; lat += gridStep) {
         lats.push(lat);
     }
     
@@ -1269,7 +1286,10 @@ function searchAllLandTetrahedrons() {
         
         const lat = lats[currentLatIndex];
         
-        for (let lon = lonStart; lon <= lonEnd; lon += lonStep) {
+        const lonCount = Math.max(1, Math.round((360 / gridStep) * Math.cos(lat * Math.PI / 180)));
+        
+        for (let i = 0; i < lonCount; i++) {
+            const lon = -180 + (i / lonCount) * 360;
             if (checkIsLand(lat, lon)) {
                 const A = latLonToCartesian(lat, lon);
                 const basis = getOrthonormalBasis(A);
@@ -1302,20 +1322,15 @@ function searchAllLandTetrahedrons() {
                             
                             if (checkIsLand(latLonD.lat, latLonD.lon)) {
                                 // Found valid configuration!
-                                const cityA = getClosestCity(A);
-                                const cityB = getClosestCity(B);
-                                const cityC = getClosestCity(cd.C);
-                                const cityD = getClosestCity(cd.D);
-                                
                                 const config = {
                                     A: { x: A.x, y: A.y, z: A.z, lat, lon },
                                     B: { x: B.x, y: B.y, z: B.z, lat: latLonB.lat, lon: latLonB.lon },
                                     C: { x: cd.C.x, y: cd.C.y, z: cd.C.z, lat: latLonC.lat, lon: latLonC.lon },
-                                    D: { x: cd.D.x, y: cd.D.y, z: cd.D.z, lat: latLonD.lat, lon: latLonD.lon },
-                                    cities: [cityA, cityB, cityC, cityD]
+                                    D: { x: cd.D.x, y: cd.D.y, z: cd.D.z, lat: latLonD.lat, lon: latLonD.lon }
                                 };
                                 
                                 if (!isSimilarResult(config, results)) {
+                                    config.cities = [A, B, cd.C, cd.D].map(getClosestCity);
                                     results.push(config);
                                 }
                             }
@@ -1329,7 +1344,7 @@ function searchAllLandTetrahedrons() {
         const percent = Math.round((currentLatIndex / lats.length) * 100);
         elements.finderStats.textContent = `${percent}% (Found ${results.length})`;
         
-        setTimeout(processChunk, 8); // chunk delay for smooth rendering
+        setTimeout(processChunk, 0); // yield so the page can render
     }
     
     processChunk();
@@ -1342,17 +1357,14 @@ function isSimilarResult(newConfig, existingResults) {
         degThreshold = parseFloat(elements.selectGranularity.value);
     }
     
-    for (const res of existingResults) {
-        const distAA = getAngularDistance(newConfig.A, res.A);
-        const distAB = getAngularDistance(newConfig.A, res.B);
-        const distAC = getAngularDistance(newConfig.A, res.C);
-        const distAD = getAngularDistance(newConfig.A, res.D);
-        
-        if (distAA < degThreshold || distAB < degThreshold || distAC < degThreshold || distAD < degThreshold) {
-            return true;
-        }
-    }
-    return false;
+    // Similar means all four vertices line up with a result we already have. Sharing just
+    // one vertex is not enough: the shape can still be turned a different way around it.
+    const vertices = (config) => [config.A, config.B, config.C, config.D];
+    return existingResults.some(res =>
+        vertices(newConfig).every(p =>
+            vertices(res).some(q => getAngularDistance(p, q) < degThreshold)
+        )
+    );
 }
 
 function finishSearch(results) {
@@ -1360,9 +1372,11 @@ function finishSearch(results) {
         elements.selectGranularity.disabled = false;
         elements.selectGranularity.style.opacity = '1.0';
     }
+    elements.btnFindLand.disabled = false;
+    elements.btnFindLand.style.opacity = '';
     
     elements.finderProgress.style.display = 'none';
-    elements.badgeFinder.textContent = 'COMPLETE';
+    elements.badgeFinder.textContent = `${results.length} FOUND`;
     elements.badgeFinder.style.background = '#27ae60';
     elements.badgeFinder.style.color = '#ffffff';
     
@@ -1407,6 +1421,9 @@ function finishSearch(results) {
             isAutoRotating = false;
             controls.autoRotate = false;
             elements.lblRotate.textContent = 'Enable Rotation';
+            
+            // Drop any limit circle left over from a manually placed Vertex A
+            if (limitCircleLine) { scene.remove(limitCircleLine); limitCircleLine = null; }
             
             vertexA = res.A;
             vertexB = res.B;
