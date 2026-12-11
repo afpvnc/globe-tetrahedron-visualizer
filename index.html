@@ -56,13 +56,13 @@
                         <div class="step-number">1</div>
                         <div class="step-text">
                             <h3>Place Vertex A</h3>
-                            <p>Click the globe or enter coordinates below.</p>
+                            <p>Click or tap the globe, or enter coordinates below.</p>
                         </div>
                     </div>
                     <div class="step" id="step-2">
                         <div class="step-number">2</div>
                         <div class="step-text">
-                            <h3>Hover Limit Circle</h3>
+                            <h3>Find the Limit Circle</h3>
                             <p>A circle appears representing valid positions for the next vertices.</p>
                         </div>
                     </div>
@@ -70,7 +70,7 @@
                         <div class="step-number">3</div>
                         <div class="step-text">
                             <h3>Place Vertex B & Generate</h3>
-                            <p>Click on the circle. Point B will lock, instantly creating vertices C and D.</p>
+                            <p>Click or tap near the circle. Point B will snap to it and lock, instantly creating vertices C and D.</p>
                         </div>
                     </div>
                 </div>
@@ -163,13 +163,13 @@
                 </div>
                 <div class="guide-card" style="margin-bottom: 0;">
                     <p style="font-size: 0.75rem; margin-bottom: 12px; color: var(--text-secondary); line-height: 1.35;">
-                        Search a global grid (covering the Earth with 5km waypoints) for configurations where all four vertices are on solid ground.
+                        Checks points about 110 km apart across the globe, turning the shape in 2° steps, for configurations where all four vertices are on solid ground.
                     </p>
                     <div style="margin-bottom: 12px;">
                         <label for="select-granularity" style="font-size: 0.65rem; font-weight: 500; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 4px; display: block;">Rejection Granularity</label>
                         <select id="select-granularity" style="width: 100%;">
                             <option value="3">3° (Tightest - Max Yield)</option>
-                            <option value="5" selected>5° (Balanced - 17 Solutions)</option>
+                            <option value="5" selected>5° (Balanced)</option>
                             <option value="8">8° (Moderate - Highly Distinct)</option>
                             <option value="12">12° (Coarse - Broad setups)</option>
                             <option value="18">18° (Very Coarse)</option>

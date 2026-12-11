@@ -51,6 +51,7 @@ body, html {
     width: calc(100vw - 404px);
     height: 100vh;
     z-index: 1;
+    touch-action: none; /* drags and pinches belong to the globe */
 }
 
 /* Premium Minimalist UI Overlay */
@@ -186,6 +187,7 @@ h1 {
     color: var(--bg-color);
     width: 18px;
     height: 18px;
+    flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -474,4 +476,63 @@ button.secondary:hover {
         rgba(0, 0, 0, 0) 100%
     );
     filter: blur(52px);
+}
+
+/* Stacked layout: globe on top, controls below. Used on phones and portrait tablets. */
+@media (orientation: portrait), (max-width: 760px) {
+    :root {
+        --globe-top: 64px;
+        --globe-bottom: 60vh; /* where the controls start */
+        --cities-gutter: 56px; /* room under the globe for the closest-cities readout */
+    }
+
+    @supports (height: 1dvh) {
+        :root {
+            --globe-bottom: 60dvh;
+        }
+    }
+
+    #canvas-container {
+        top: var(--globe-top);
+        width: 100vw;
+        height: calc(var(--globe-bottom) - var(--globe-top) - var(--cities-gutter));
+    }
+
+    #globe-glow {
+        top: calc((var(--globe-top) + var(--globe-bottom) - var(--cities-gutter)) / 2);
+        left: 50vw;
+    }
+
+    .ui-overlay {
+        padding: 14px 16px;
+    }
+
+    .sidebar-panel {
+        top: var(--globe-bottom);
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: auto;
+        padding: 16px;
+        border-radius: var(--radius) var(--radius) 0 0;
+    }
+
+    /* Only the closest-cities readout earns its space here */
+    .hud-bottom {
+        top: calc(var(--globe-bottom) - 8px);
+        bottom: auto;
+        left: 12px;
+        right: 12px;
+        transform: translateY(-100%);
+        justify-content: center;
+    }
+
+    .hud-pill:not(#hud-cities) {
+        display: none !important;
+    }
+
+    #hud-cities {
+        max-width: 100% !important;
+        font-size: 0.65rem;
+    }
 }
