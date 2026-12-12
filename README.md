@@ -5,33 +5,33 @@ An interactive, premium 3D Earth visualization tool built in pure Vanilla JS and
 
 ---
 
-## 💎 Features & Visual Excellence
+## Features & Visual Excellence
 
-### 1. 🌌 Volumetric Nebula Backdrop Corona
+### 1. Volumetric Nebula Backdrop Corona
 - Features a screen-space `#globe-glow` backdrop radial gradient. Blends sky blue, purple, and cosmic magenta/pink with a high-def CSS blur to emulate a smoky firework aura.
 - **Proportional Zoom Scaling:** The glow size is recalculated dynamically inside the render loop based on the camera distance (`scaledSize = 0.86 * canvasHeight * (3.2 / cameraDistance)`). The corona remains perfectly in proportion as you zoom.
 
-### 2. 🩻 Translucent X-Ray View & Smooth Line Shading
-- **X-Ray Opacity Slider:** Smoothly transition the globe's opacity from $100\%$ (solid Earth) down to $10\%$ (transparent ghostly projection). It drops to $35\%$ automatically once vertex A is placed, so the limit circle and the tetrahedron are visible, unless you have already moved the slider.
+### 2. Translucent X-Ray View & Smooth Line Shading
+- **X-Ray Opacity Slider:** Smoothly transition the globe's opacity from $100\%$ (solid Earth) down to $10\%$ (transparent ghostly projection). It drops to $35\%$ automatically when a tetrahedron completes, so the shape inside is visible, unless you have already moved the slider.
 - **Continuous Edge Fading:** To prevent lines from abruptly clipping or popping, each of the 6 edges is subdivided into **15 segments**.
 - **LERP-to-Grey Interpolation:** The shader-like logic computes the dot product of each segment's midpoint and the camera direction vector ($\mathbf{m}_{\text{midpoint}} \cdot \mathbf{v}_{\text{cam\_dir}}$). Front segments are solid black (or white in dark theme); back segments are smoothly color-interpolated into the background color (shades of grey) and faded in alpha, yielding a beautiful, physically intuitive depth gradient.
 
-### 3. 🗺️ Calibrated Coordinate System (Gulf of Guinea 0,0)
+### 3. Calibrated Coordinate System (Gulf of Guinea 0,0)
 - Fully aligned 3D raycasting and sphere coordinate projection mapping. Longitudinal and latitudinal math matches standard Three.js UV texture coordinate space. 
 - Visiting or clicking **`0.0° N, 0.0° E`** centers perfectly on the **Gulf of Guinea** off West Africa, rather than drifting into the Indian Ocean.
 
-### 4. 🏙️ Nearest City Proximity Database
+### 4. Nearest City Proximity Database
 - Includes a pre-compiled dataset of 90 major global cities. 
 - Calculates the great-circle distance (km) using dot products to display the closest city for all four vertices (A, B, C, D) in a glassmorphic bottom HUD.
 
-### 5. 🔍 All-Land Systematic Finder & Dynamic Granularity
+### 5. All-Land Systematic Finder & Dynamic Granularity
 - Checks points about 110 km ($1^\circ$) apart across the whole globe, rotating the shape in $2^\circ$ steps, to discover tetrahedron alignments where **all four vertices reside on solid ground** (using map pixel data, about 20 km per pixel at the equator).
 - **Dynamic Granularity Selector:** Choose how different two results must be via a dropdown menu ($3^\circ, 5^\circ, 8^\circ, 12^\circ, 18^\circ,$ and $25^\circ$). Two results count as duplicates only when all four vertices match within that angle.
 - **Responsive Non-Blocking UX:** Runs one latitude row at a time on an async timeout queue to keep the browser responsive, updating a progress bar in real-time.
 
 ---
 
-## 📐 Mathematical Formulation
+## Mathematical Formulation
 
 ### 1. Limit Circle Radius (Arc radius $\approx 109.4712^\circ$)
 The mutual angular distance between any two vertices of an inscribed regular tetrahedron is:
@@ -52,7 +52,7 @@ $$\mathbf{c} = -\frac{1}{3}\mathbf{a} + \mathbf{u}_{120}, \quad \mathbf{d} = -\f
 
 ---
 
-## 🚀 Quickstart
+## Quickstart
 
 ### Prerequisites
 Make sure you have Node.js installed to run the static local server.
@@ -82,7 +82,7 @@ npm test
 
 ---
 
-## 📁 Directory Structure
+## Directory Structure
 ```
 ├── index.html       # UI Layout and Glassmorphic Overlay Panels
 ├── style.css        # Palette, typography, transitions, and #globe-glow
@@ -94,5 +94,5 @@ npm test
 
 ---
 
-## 🛡️ License
-[MIT License](LICENSE). Created by [afpvnc](https://github.com/afpvnc).
+## License
+MIT License. Created by [afpvnc](https://github.com/afpvnc).
