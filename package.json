@@ -2,10 +2,11 @@
   "name": "globe-tetrahedron-visualizer",
   "version": "1.0.0",
   "description": "An interactive, premium 3D Earth visualization tool for constructing and locating regular tetrahedrons inscribed in the Earth's sphere.",
+  "type": "module",
   "main": "app.js",
   "scripts": {
     "start": "npx http-server ./ -p 8085 -c-1",
-    "test": "node scratch_test.js"
+    "test": "node --test"
   },
   "repository": {
     "type": "git",
@@ -16,7 +17,7 @@
     "3d-globe",
     "geometry",
     "tetrahedron",
-    "antipodal",
+    "inscribed",
     "spatial-fading",
     "land-finder"
   ],
@@ -25,8 +26,5 @@
   "bugs": {
     "url": "https://github.com/afpvnc/globe-tetrahedron-visualizer/issues"
   },
-  "homepage": "https://github.com/afpvnc/globe-tetrahedron-visualizer#readme",
-  "dependencies": {
-    "jpeg-js": "^0.4.4"
-  }
+  "homepage": "https://github.com/afpvnc/globe-tetrahedron-visualizer#readme"
 }

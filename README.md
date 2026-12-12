@@ -1,4 +1,4 @@
-# VITAL: Visualizer for Inscribed Tetrahedra in Antipodal Layouts 
+# 🌍 Inscribed Regular Tetrahedron Visualizer
 ### *A High-Fidelity 3D Globe Geometric Instrument*
 
 An interactive, premium 3D Earth visualization tool built in pure Vanilla JS and Three.js. It allows users to place a starting vertex on a 3D Earth, preview its valid geometric boundary, and snap a second vertex onto it to dynamically construct a mathematically perfect inscribed regular tetrahedron floating through the core of the Earth.
@@ -74,6 +74,12 @@ http-server ./ -p 8085 -c-1
 ```
 Open **`http://localhost:8085`** in your browser to view and explore!
 
+### 3. Run the Tests
+```bash
+# Checks the geometry in math.js (Node 20 or later, nothing to install)
+npm test
+```
+
 ---
 
 ## Directory Structure
@@ -82,6 +88,7 @@ Open **`http://localhost:8085`** in your browser to view and explore!
 ├── style.css        # Palette, typography, transitions, and #globe-glow
 ├── math.js          # Polar/Cartesian conversions & tetrahedron rotation math
 ├── app.js           # 3D Loop, Raycasting, Events & Land-Only Finder logic
+├── test/            # Geometry tests for math.js
 └── world-map.jpg    # Solid grey land and white water visual texture map
 ```
 
