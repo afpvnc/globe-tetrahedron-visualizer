@@ -1,4 +1,4 @@
-# Inscribed Antipodal Tetrahedron Visualizer
+# VITAL: Visualizer for Inscribed Tetrahedra in Antipodal Layouts 
 ### *A High-Fidelity 3D Globe Geometric Instrument*
 
 An interactive, premium 3D Earth visualization tool built in pure Vanilla JS and Three.js. It allows users to place a starting vertex on a 3D Earth, preview its valid geometric boundary, and snap a second vertex onto it to dynamically construct a mathematically perfect inscribed regular tetrahedron floating through the core of the Earth.
